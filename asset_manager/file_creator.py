@@ -4,6 +4,18 @@ import shutil
 from asset_resolver import get_file_path
 
 
+def create_kind(kind_name):
+    os.makedirs(f"{kind_name}", exist_ok=True)
+
+
+def create_category(kind_name, category_name):
+    os.makedirs(f"{kind_name}/{category_name}", exist_ok=True)
+
+
+def create_asset(kind_name, category_name, asset_name):
+    os.makedirs(f"{kind_name}/{category_name}/{asset_name}", exist_ok=True)
+
+
 def create_asset_file(asset_category, asset_kind, asset_name, file_extension, file_version=1, file_suffix=None):
     chemin_destination = get_file_path(asset_category, asset_kind, asset_name, file_extension, file_version, file_suffix)
     print(f"Le chemin généré est : {chemin_destination}")

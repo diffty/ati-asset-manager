@@ -1,3 +1,4 @@
+import os
 import sys
 import subprocess
 
@@ -5,16 +6,23 @@ from PySide6.QtWidgets import QApplication
 from PySide6.QtWidgets import QMainWindow
 from PySide6.QtWidgets import QWidget, QListWidget, QPushButton
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout
+from PySide6.QtWidgets import QMenu
+from PySide6.QtWidgets import QInputDialog
+from PySide6.QtCore import Qt
 
 import copykitten
 
 import project_utils
+import file_creator
 
 
 class AssetBrowserApp:
     def __init__(self, project_path):
+        
         # Nettoyage des éventuels slashs à la fin
         self.project_path = project_path.rstrip("/\\")
+
+        os.chdir(self.project_path)
 
         self.app = QApplication()
 
@@ -45,14 +53,20 @@ class AssetBrowserApp:
         # Ajout de chaque widget liste dans le layout du navigateur
         self.kind_list_widget = QListWidget()
         self.kind_list_widget.itemSelectionChanged.connect(self.quand_on_selectionne_un_kind)
+        self.kind_list_widget.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.kind_list_widget.customContextMenuRequested.connect(self.quand_on_invoque_menu_kinds)
         self.layout_browser.addWidget(self.kind_list_widget)
 
         self.category_list_widget = QListWidget()
         self.category_list_widget.itemSelectionChanged.connect(self.quand_on_selectionne_une_categorie)
+        self.category_list_widget.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.category_list_widget.customContextMenuRequested.connect(self.quand_on_invoque_menu_category)
         self.layout_browser.addWidget(self.category_list_widget)
 
         self.asset_list_widget = QListWidget()
         self.asset_list_widget.itemSelectionChanged.connect(self.quand_on_selectionne_un_asset)
+        self.asset_list_widget.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.asset_list_widget.customContextMenuRequested.connect(self.quand_on_invoque_menu_asset)
         self.layout_browser.addWidget(self.asset_list_widget)
 
         self.files_list_widget = QListWidget()
@@ -95,7 +109,9 @@ class AssetBrowserApp:
         # Check des éléments sélectionnés dans les autres colonnes,
         # permettant de reconstituer un chemin
         selected_kinds_items = self.kind_list_widget.selectedItems()
+        
         if selected_kinds_items:
+
             # selectedItems renvoie des listes car il est possible d'activer la multi-sélection sur les listes.
             # Lorsqu'elle n'est pas permise (comme ici), une liste sera tout de même renvoyée,
             # mais n'aura qu'une unique valeur
@@ -116,6 +132,7 @@ class AssetBrowserApp:
         selected_category_items = self.category_list_widget.selectedItems()
 
         if selected_kinds_items and selected_category_items:
+            
             # selectedItems renvoie des listes car il est possible d'activer la multi-sélection sur les listes.
             # Lorsqu'elle n'est pas permise (comme ici), une liste sera tout de même renvoyée,
             # mais n'aura qu'une unique valeur
@@ -138,6 +155,7 @@ class AssetBrowserApp:
         selected_asset_items = self.asset_list_widget.selectedItems()
 
         if selected_kinds_items and selected_category_items and selected_asset_items:
+            
             # selectedItems renvoie des listes car il est possible d'activer la multi-sélection sur les listes.
             # Lorsqu'elle n'est pas permise (comme ici), une liste sera tout de même renvoyée,
             # mais n'aura qu'une unique valeur
@@ -151,6 +169,7 @@ class AssetBrowserApp:
             self.files_list_widget.addItems(files_list)
 
     def get_selected_path(self):
+        
         # Fonction qui va assembler un chemin en fonction des différents éléments
         # sélectionnés dans l'interface, de gauche à droite.
         # NOTE: La construction s'arrête dès qu'une liste n'a aucun élément sélectionné.
@@ -181,6 +200,7 @@ class AssetBrowserApp:
         return path
 
     def quand_on_selectionne_un_kind(self):
+        
         # Lorsqu'un kind est sélectionné, on efface la liste d'asset et la liste de fichiers
         # et recharge/rafraichis la liste de catégories
         self.asset_list_widget.clear()
@@ -188,15 +208,69 @@ class AssetBrowserApp:
         self.refresh_categories_list()
 
     def quand_on_selectionne_une_categorie(self):
+        
         # Lorsqu'une catégorie est sélectionnée, on efface la liste de fichiers
         # et recharge/rafraichis la liste d'assets
         self.files_list_widget.clear()
         self.refresh_assets_list()
 
     def quand_on_selectionne_un_asset(self):
+        
         # Lorsqu'une catégorie est sélectionnée, on rafrachis la liste de fichiers
         self.refresh_files_list()
 
+
+    # Gestion QListWidget Kind
+    def quand_on_clique_sur_nouveau_kind(self):
+        reponse_user = QInputDialog.getText(self.widget_principal, "Choix nom kind", "Comment doit s'appeler le nouveau kind ?")
+        nom_kind = reponse_user[0]
+        etat_reponse = reponse_user[1]
+        if etat_reponse == True:
+            file_creator.create_kind(nom_kind)
+            self.refresh_kinds_list()
+    
+    def quand_on_invoque_menu_kinds(self, position_souris):
+        menu = QMenu()
+        menu.addAction("Nouveau", self.quand_on_clique_sur_nouveau_kind)
+        position_souris_globale = self.kind_list_widget.mapToGlobal(position_souris)
+        menu.exec(position_souris_globale)
+
+
+    # Gestion QListWidget Category
+    def quand_on_clique_sur_nouveau_category(self):
+        reponse_user = QInputDialog.getText(self.widget_principal, "Choix nom catégorie", "Comment doit s'appeler la nouvelle catégorie ?")
+        nom_category = reponse_user[0]
+        etat_reponse = reponse_user[1]
+        nom_kind = self.kind_list_widget.selectedItems()[0].text()
+        if etat_reponse == True:
+            file_creator.create_category(nom_kind, nom_category)
+            self.refresh_categories_list()
+
+    def quand_on_invoque_menu_category(self, position_souris):
+        menu = QMenu()
+        menu.addAction("Nouveau", self.quand_on_clique_sur_nouveau_category)
+        position_souris_globale = self.category_list_widget.mapToGlobal(position_souris)
+        menu.exec(position_souris_globale)
+
+
+    # Gestion QListWidget Asset
+    def quand_on_clique_sur_nouveau_asset(self):
+        reponse_user = QInputDialog.getText(self.widget_principal, "Choix nom asset", "Comment doit s'appeler le nouvel asset ?")
+        nom_asset = reponse_user[0]
+        etat_reponse = reponse_user[1]
+        nom_kind = self.kind_list_widget.selectedItems()[0].text()
+        nom_category = self.category_list_widget.selectedItems()[0].text()
+        if etat_reponse == True:
+            file_creator.create_asset(nom_kind, nom_category, nom_asset)
+            self.refresh_assets_list()
+
+    def quand_on_invoque_menu_asset(self, position_souris):
+        menu = QMenu()
+        menu.addAction("Nouveau", self.quand_on_clique_sur_nouveau_asset)
+        position_souris_globale = self.asset_list_widget.mapToGlobal(position_souris)
+        menu.exec(position_souris_globale)
+
+    
     def quand_on_appuie_sur_copy_path(self):
         path = self.get_selected_path()
 
