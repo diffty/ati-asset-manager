@@ -14,6 +14,7 @@ import copykitten
 
 import project_utils
 import file_creator
+from image_viewer_widget import ImagePreviewWidget
 
 
 class AssetBrowserApp:
@@ -70,7 +71,11 @@ class AssetBrowserApp:
         self.layout_browser.addWidget(self.asset_list_widget)
 
         self.files_list_widget = QListWidget()
+        self.files_list_widget.itemSelectionChanged.connect(self.quand_on_clique_sur_un_fichier)
         self.layout_browser.addWidget(self.files_list_widget)
+
+        self.preview_widget = ImagePreviewWidget()
+        self.layout_browser.addWidget(self.preview_widget)
 
         # Définition de la barre d'outils
         self.open_button = QPushButton("Open")
@@ -270,7 +275,18 @@ class AssetBrowserApp:
         position_souris_globale = self.asset_list_widget.mapToGlobal(position_souris)
         menu.exec(position_souris_globale)
 
-    
+
+    # Gestion QListWidget Fichiers
+    def quand_on_clique_sur_un_fichier(self):
+        chemin_image_selectionne = self.project_path + "/" + self.get_selected_path()
+        
+        print(os.path.splitext(chemin_image_selectionne))
+        
+        if os.path.splitext(chemin_image_selectionne)[1].lower() in [".jpg", ".png", ".gif"]:
+            self.preview_widget.changer_fichier_image(chemin_image_selectionne)
+        else:
+            self.preview_widget.vider_image()
+
     def quand_on_appuie_sur_copy_path(self):
         path = self.get_selected_path()
 
@@ -309,5 +325,5 @@ class AssetBrowserApp:
 
 
 if __name__ == "__main__":
-    asset_browser_app = AssetBrowserApp("/home/diffty/Bureau/asset_manager/_projet_exemple/")
+    asset_browser_app = AssetBrowserApp("/Users/diffty/Documents/_Projets/Cours/2024_10_CoursPython/m1/sample")
     asset_browser_app.app.exec()
